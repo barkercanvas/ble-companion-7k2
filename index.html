@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F8F7EF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Presenter's Companion</title>
+<!-- NON-CANONICAL PRESENTER TOOL · Barker Learning Ecology Leadership
+     Consultation. Private conductor's instrument. No analytics, no remote
+     storage, no transmission of note content, no microphone access: voice
+     entry is ordinary iOS keyboard dictation. All data lives in this
+     device's localStorage until the presenter explicitly exports it. -->
+<style>
+  :root {
+    --cream:#F8F7EF; --ink:#22302B; --euc:#7C8F66; --gold:#C09A4F;
+    --muted:#5C6A60; --amber:#B58432; --line:#E3E0D2; --soft:#F1EFE3;
+    --serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { background:var(--cream); color:var(--ink);
+              font-family:var(--sans); height:100%; }
+  body { padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  button { font-family:var(--sans); border:none; background:none; color:inherit;
+           cursor:pointer; }
+  .screen { display:none; min-height:100vh; padding:18px 18px 40px; }
+  .screen.on { display:block; }
+
+  /* top bar */
+  .top { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .top .back { font-size:15px; color:var(--muted); padding:8px 10px 8px 0; }
+  .top h1 { font-family:var(--serif); font-size:22px; font-weight:400; flex:1; }
+  .top .right { font-size:13px; color:var(--muted); }
+
+  /* ------------------------------------------------ home */
+  #s-home { display:none; }
+  #s-home.on { display:flex; flex-direction:column; }
+  #home-mark { text-align:center; margin:34px 0 8px; }
+  #home-mark .eyebrow { font-size:11px; letter-spacing:.24em; text-transform:uppercase;
+      color:var(--muted); margin-bottom:8px; }
+  #home-mark h1 { font-family:var(--serif); font-size:26px; font-weight:400; }
+  #home-mark .thread { width:2px; height:34px; background:var(--gold);
+      margin:18px auto 6px; border-radius:1px; }
+  .homebtn { display:block; width:100%; text-align:left; background:#fff;
+      border:1px solid var(--line); border-radius:16px; padding:20px 18px;
+      margin-top:14px; }
+  .homebtn .h { font-family:var(--serif); font-size:21px; margin-bottom:4px; }
+  .homebtn .d { font-size:13.5px; color:var(--muted); line-height:1.45; }
+  #home-foot { margin-top:auto; padding-top:28px; text-align:center;
+      font-size:12px; color:var(--muted); }
+  #home-foot button { color:var(--muted); text-decoration:underline; font-size:12px; }
+
+  /* ------------------------------------------------ rehearse */
+  .tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .tab { font-size:13px; padding:8px 14px; border:1px solid var(--line);
+         border-radius:20px; color:var(--muted); background:#fff; }
+  .tab.on { color:var(--ink); border-color:var(--gold); }
+  .tab.run { margin-left:auto; color:var(--ink); background:var(--soft); }
+
+  /* Sample Script beat player */
+  #beatPlayer .bp-prog { font-size:12px; color:var(--muted); margin-bottom:6px; }
+  #beatPlayer .bp-bar { height:3px; background:var(--line); border-radius:2px;
+      margin-bottom:14px; }
+  #beatPlayer .bp-bar span { display:block; height:3px; background:var(--gold);
+      border-radius:2px; }
+  #beatPlayer .bp-card { background:#fff; border:1px solid var(--line);
+      border-radius:16px; padding:18px 16px; }
+  #beatPlayer .bp-when { font-size:11px; letter-spacing:.14em;
+      text-transform:uppercase; color:var(--gold); font-weight:600; }
+  #beatPlayer .bp-sec { font-size:12px; color:var(--muted); margin-top:2px; }
+  #beatPlayer h3 { font-family:var(--serif); font-size:20px; font-weight:400;
+      margin:10px 0 6px; }
+  #beatPlayer .bp-label { font-size:10.5px; letter-spacing:.14em;
+      text-transform:uppercase; color:var(--muted); font-weight:600;
+      margin:12px 0 8px; }
+  #beatPlayer .say { font-family:var(--serif); font-size:16.5px;
+      line-height:1.62; margin-bottom:13px; }
+  #beatPlayer .say.v { border-left:2px solid var(--gold); padding-left:10px; }
+  #beatPlayer .say.v::after { content:" verbatim"; font-family:var(--sans);
+      font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+      color:var(--gold); }
+  #beatPlayer .bp-note { font-size:13px; color:var(--muted); line-height:1.5;
+      border-top:1px solid var(--line); padding-top:10px; margin-top:4px; }
+  #beatPlayer .bp-nav { display:flex; justify-content:space-between;
+      gap:10px; margin-top:14px; position:sticky; bottom:10px; }
+  #beatPlayer .bp-nav button { flex:1; padding:14px; border-radius:12px;
+      border:1px solid var(--line); background:#fff; font-size:15px; }
+  #beatPlayer .bp-nav button:disabled { opacity:.35; }
+  .depth { display:flex; gap:8px; margin-bottom:16px; }
+  .beat { background:#fff; border:1px solid var(--line); border-radius:14px;
+          padding:16px; margin-bottom:12px; }
+  .beat .when { font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+      color:var(--gold); font-weight:600; margin-bottom:6px; }
+  .beat h3 { font-family:var(--serif); font-size:19px; font-weight:400;
+      margin-bottom:10px; }
+  .brow { margin-bottom:10px; }
+  .brow .k { font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
+      color:var(--muted); font-weight:600; margin-bottom:3px; }
+  .brow .v { font-size:14px; line-height:1.5; }
+  .brow.anchor .v { font-family:var(--serif); font-size:15.5px; line-height:1.55; }
+  .brow.anchor { border-left:2px solid var(--gold); padding-left:10px; }
+  .brow.comp .v { color:var(--muted); }
+  .brow.comp .v::before { content:"◇ "; color:var(--gold); }
+
+  /* retrieve + shuffle */
+  .quiz { background:#fff; border:1px solid var(--line); border-radius:16px;
+          padding:22px 18px; }
+  .quiz .cue { font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+      color:var(--muted); font-weight:600; margin-bottom:10px; }
+  .quiz .prompt { font-family:var(--serif); font-size:20px; line-height:1.4;
+      margin-bottom:18px; }
+  .quiz .hidden-content { display:none; border-top:1px solid var(--line);
+      padding-top:16px; }
+  .quiz.revealed .hidden-content { display:block; }
+  .qbtns { display:flex; gap:10px; margin-top:18px; }
+  .qb { flex:1; padding:13px; border-radius:12px; border:1px solid var(--line);
+        background:var(--soft); font-size:15px; }
+  .qb.good { border-color:var(--euc); color:var(--euc); }
+  .qb.again { border-color:var(--amber); color:var(--amber); }
+  .qb.primary { background:var(--ink); color:var(--cream); border-color:var(--ink); }
+
+  /* ------------------------------------------------ live */
+  #conduct { position:sticky; top:0; background:var(--cream); z-index:5;
+      padding:6px 0 12px; border-bottom:1px solid var(--line); margin-bottom:14px; }
+  #c-row1 { display:flex; align-items:baseline; gap:10px; }
+  #c-section { font-family:var(--serif); font-size:21px; flex:1; }
+  #c-until { font-size:13px; color:var(--muted); white-space:nowrap; }
+  #c-row2 { display:flex; align-items:center; gap:12px; margin-top:6px; }
+  #c-elapsed { font-size:34px; font-weight:300; font-variant-numeric:tabular-nums;
+      letter-spacing:.02em; }
+  #c-drift { font-size:13px; padding:5px 12px; border-radius:14px;
+      background:var(--soft); color:var(--euc); }
+  #c-drift.behind { color:var(--amber); background:#F5EBD8; }
+  #c-drift.ahead { color:var(--muted); }
+  #t-ctl { margin-left:auto; display:flex; gap:6px; }
+  .tbtn { font-size:12px; padding:6px 11px; border:1px solid var(--line);
+      border-radius:10px; background:#fff; color:var(--muted); }
+  .tbtn.quietest { border-color:transparent; }
+  .tbtn:active { color:var(--ink); }
+  #c-drift.paused { color:var(--muted); background:var(--soft); }
+  #c-next { font-size:13px; color:var(--muted); margin-top:8px; }
+  #c-next b { color:var(--ink); font-weight:600; }
+  #c-anchor { font-family:var(--serif); font-size:14.5px; line-height:1.5;
+      margin-top:8px; border-left:2px solid var(--gold); padding-left:10px; }
+  #c-compress { font-size:13px; color:var(--amber); margin-top:8px; display:none; }
+  #c-compress.on { display:block; }
+  #c-compress::before { content:"◇ "; }
+  #c-controls { display:flex; gap:8px; margin-top:12px; }
+  .cbtn { font-size:13px; padding:9px 14px; border:1px solid var(--line);
+      border-radius:12px; background:#fff; color:var(--ink); }
+  .cbtn.go { border-color:var(--gold); }
+
+  /* capture */
+  .chips { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .chip { padding:18px 10px; border-radius:14px; border:1px solid var(--line);
+      background:#fff; font-size:16px; font-weight:500; }
+  .chip.sel { border-color:var(--gold); background:var(--soft); }
+  #composer { display:none; margin-top:12px; background:#fff;
+      border:1px solid var(--gold); border-radius:14px; padding:14px; }
+  #composer.on { display:block; }
+  #composer textarea { width:100%; min-height:74px; border:none; outline:none;
+      font-size:16px; font-family:var(--sans); resize:none; background:none; }
+  #comp-row { display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .flagbtn { font-size:13px; padding:8px 12px; border-radius:12px;
+      border:1px solid var(--line); color:var(--muted); }
+  .flagbtn.on { border-color:var(--gold); color:var(--ink); background:var(--soft); }
+  #comp-save { margin-left:auto; background:var(--ink); color:var(--cream);
+      padding:10px 20px; border-radius:12px; font-size:15px; }
+  #recent { margin-top:16px; }
+  #recent .rlab { font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+      color:var(--muted); font-weight:600; margin-bottom:8px; }
+  .note { background:#fff; border:1px solid var(--line); border-radius:12px;
+      padding:11px 12px; margin-bottom:8px; display:flex; gap:10px;
+      align-items:flex-start; }
+  .note .cat { font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+      font-weight:700; color:var(--gold); flex:none; padding-top:3px; width:64px; }
+  .note .txt { font-size:14px; line-height:1.45; flex:1; }
+  .note .txt.q { font-style:italic; }
+  .note .star { font-size:19px; color:var(--line); flex:none; padding:0 2px; }
+  .note .star.on { color:var(--gold); }
+
+  /* ------------------------------------------------ synthesise */
+  #limitbar { position:sticky; top:0; z-index:5; background:var(--cream);
+      padding:6px 0 10px; font-size:13px; color:var(--muted);
+      border-bottom:1px solid var(--line); margin-bottom:12px; }
+  #limitbar b { color:var(--ink); }
+  #limitbar.over { color:var(--amber); }
+  .hgroup { margin-bottom:22px; }
+  .hgroup h2 { font-family:var(--serif); font-size:18px; font-weight:400;
+      margin-bottom:4px; }
+  .hgroup .hcount { font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .hgroup .hcount.over { color:var(--amber); font-weight:600; }
+  .sline { background:#fff; border:1px solid var(--line); border-radius:12px;
+      padding:11px 12px; margin-bottom:8px; display:flex; gap:10px;
+      align-items:flex-start; }
+  .sline.out { opacity:.4; }
+  .sline .inc { width:22px; height:22px; border:1.5px solid var(--muted);
+      border-radius:6px; flex:none; margin-top:1px; }
+  .sline.in .inc { background:var(--gold); border-color:var(--gold); }
+  .sline .txt { flex:1; font-size:14.5px; line-height:1.45; }
+  .sline .txt.q { font-style:italic; }
+  .sline .txt[contenteditable="true"] { outline:1px dashed var(--gold);
+      padding:2px 4px; border-radius:4px; }
+  .sline .ops { display:flex; flex-direction:column; gap:2px; flex:none; }
+  .sline .ops button { font-size:13px; color:var(--muted); padding:2px 6px; }
+  #synth-actions { position:sticky; bottom:0; background:var(--cream);
+      padding:12px 0 6px; border-top:1px solid var(--line); display:flex;
+      gap:8px; flex-wrap:wrap; }
+  .sab { flex:1; min-width:100px; padding:13px 8px; border-radius:12px;
+      font-size:14px; border:1px solid var(--line); background:#fff; text-align:center; }
+  .sab.primary { background:var(--ink); color:var(--cream); border-color:var(--ink); }
+  .sab:disabled { opacity:.4; }
+  #overmsg { display:none; font-size:13px; color:var(--amber); padding:8px 0; }
+  #overmsg.on { display:block; }
+
+  /* read-aloud view */
+  #s-aloud .al-h { font-family:var(--serif); font-size:22px; margin:20px 0 10px; }
+  #s-aloud .al-l { font-size:19px; line-height:1.55; margin-bottom:12px; }
+  #s-aloud .al-l.q { font-style:italic; }
+
+  /* settings */
+  .set { background:#fff; border:1px solid var(--line); border-radius:14px;
+      padding:16px; margin-bottom:12px; }
+  .set h3 { font-family:var(--serif); font-size:17px; font-weight:400;
+      margin-bottom:8px; }
+  .set p { font-size:13.5px; color:var(--muted); line-height:1.5; margin-bottom:10px; }
+  .set button { border:1px solid var(--line); border-radius:10px;
+      padding:10px 14px; font-size:14px; background:var(--soft); }
+  .set button.danger { color:#8C4A3C; border-color:#D8C3BC; }
+  #toast { position:fixed; left:50%; bottom:30px; transform:translateX(-50%);
+      background:var(--ink); color:var(--cream); font-size:14px;
+      padding:10px 18px; border-radius:20px; opacity:0; transition:opacity .3s;
+      pointer-events:none; z-index:50; }
+  #toast.on { opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ HOME -->
+<div class="screen on" id="s-home">
+  <div id="home-mark">
+    <div class="eyebrow">Barker College · Leadership Consultation</div>
+    <h1>Presenter's Companion</h1>
+    <div class="thread"></div>
+  </div>
+  <button class="homebtn" data-go="s-rehearse">
+    <div class="h">Rehearse</div>
+    <div class="d">The score as beats — read, retrieve, recover from anywhere.</div>
+  </button>
+  <button class="homebtn" data-go="s-live">
+    <div class="h">Live</div>
+    <div class="d">The clock, the next gate, the anchor line — and capture beneath.</div>
+  </button>
+  <button class="homebtn" data-go="s-synth">
+    <div class="h">Synthesise</div>
+    <div class="d">Starred notes under the three public headings, ready for the Board.</div>
+  </button>
+  <div id="home-foot">
+    Private tool · nothing leaves this phone until you export it ·
+    <button data-go="s-settings">settings &amp; export</button>
+  </div>
+</div>
+
+<!-- ======================================================== REHEARSE -->
+<div class="screen" id="s-rehearse">
+  <div class="top">
+    <button class="back" data-go="s-home">‹ Home</button>
+    <h1>Rehearse</h1>
+  </div>
+  <div class="tabs" id="rmode">
+    <button class="tab on" data-m="read">Read</button>
+    <button class="tab" data-m="retrieve">Retrieve</button>
+    <button class="tab" data-m="shuffle">Shuffle</button>
+  </div>
+  <div id="r-read">
+    <div class="depth tabs" id="rdepth">
+      <button class="tab" data-d="script">Sample Script</button>
+      <button class="tab on" data-d="full">Full</button>
+      <button class="tab" data-d="cues">Cues</button>
+      <button class="tab" data-d="anchors">Anchors</button>
+      <button class="tab run" id="runFull">▶ Run full rehearsal</button>
+    </div>
+    <div id="beats"></div>
+    <div id="beatPlayer" style="display:none"></div>
+  </div>
+  <div id="r-retrieve" style="display:none"></div>
+  <div id="r-shuffle" style="display:none"></div>
+</div>
+
+<!-- ============================================================ LIVE -->
+<div class="screen" id="s-live">
+  <div class="top">
+    <button class="back" data-go="s-home">‹ Home</button>
+    <h1>Live</h1>
+  </div>
+
+  <div id="conduct">
+    <div id="c-row1"><div id="c-section">—</div><div id="c-until"></div></div>
+    <div id="c-row2"><div id="c-elapsed">00:00</div><div id="c-drift">not started</div>
+      <div id="t-ctl">
+        <button class="tbtn" id="tStart">Start</button>
+        <button class="tbtn" id="tPause">Pause</button>
+        <button class="tbtn" id="tResume">Resume</button>
+        <button class="tbtn quietest" id="tReset" title="Reset timer">Reset</button>
+      </div></div>
+    <div id="c-next"></div>
+    <div id="c-anchor"></div>
+    <div id="c-compress"></div>
+    <div id="c-controls">
+      <button class="cbtn" id="prevSec">‹ Back</button>
+      <button class="cbtn go" id="nextSec">Advance section ›</button>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div id="composer">
+    <textarea id="ntext" placeholder="Fragment — dictate with the keyboard mic, or type" enterkeyhint="done"></textarea>
+    <div id="comp-row">
+      <button class="flagbtn" id="fStar">★ Star</button>
+      <button class="flagbtn" id="fVerb">&ldquo;&nbsp;&rdquo; Verbatim</button>
+      <button id="comp-save">Save</button>
+    </div>
+  </div>
+  <div id="recent"><div class="rlab">Recent</div><div id="recentList"></div></div>
+</div>
+
+<!-- ====================================================== SYNTHESISE -->
+<div class="screen" id="s-synth">
+  <div class="top">
+    <button class="back" data-go="s-home">‹ Home</button>
+    <h1>Synthesise</h1>
+  </div>
+  <div id="limitbar"></div>
+  <div id="overmsg">Over the public limit — exclude or combine lines rather than shrinking the room's type.</div>
+  <div id="hgroups"></div>
+  <div id="synth-actions">
+    <button class="sab primary" id="copyBoard">Copy for Board</button>
+    <button class="sab" id="shareMd">AirDrop .md</button>
+    <button class="sab" data-go="s-aloud">Read aloud</button>
+  </div>
+</div>
+
+<!-- ====================================================== READ ALOUD -->
+<div class="screen" id="s-aloud">
+  <div class="top">
+    <button class="back" data-go="s-synth">‹ Synthesise</button>
+    <h1>Read aloud</h1>
+  </div>
+  <div id="aloudBody"></div>
+</div>
+
+<!-- ======================================================== SETTINGS -->
+<div class="screen" id="s-settings">
+  <div class="top">
+    <button class="back" data-go="s-home">‹ Home</button>
+    <h1>Settings &amp; export</h1>
+  </div>
+  <div class="set">
+    <h3>Session clock</h3>
+    <p id="clockInfo">Clock not started.</p>
+    <button id="resetClock">Reset clock</button>
+  </div>
+  <div class="set">
+    <h3>Export everything (post-workshop)</h3>
+    <p>The full raw record — every note with time, section, category, star and
+       verbatim flags — for your own analysis, or for pasting into Claude or
+       ChatGPT afterwards. Nothing is transmitted until you do this.</p>
+    <button id="exportAll">Copy full export</button>
+    <button id="shareAll">Share full export</button>
+  </div>
+  <div class="set">
+    <h3>Privacy</h3>
+    <p>No analytics. No remote storage. This page never transmits note content
+       and never requests microphone access — dictation is the ordinary iOS
+       keyboard microphone. Notes, settings and the clock live in this
+       device's local storage and survive refresh or interruption.</p>
+  </div>
+  <div class="set">
+    <h3>Clear session</h3>
+    <p>Removes all notes and resets the clock. Cannot be undone.</p>
+    <button class="danger" id="clearAll">Clear session…</button>
+  </div>
+  <div class="set">
+    <h3>Timing gates</h3>
+    <p id="gatesList"></p>
+    <p>Edit <b>config.js</b> and redeploy to change gates or beat content.</p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script src="script-content.js"></script>
+<script>
+/* ============================================================= state */
+const LS = {
+  notes: 'ble_notes_v1', session: 'ble_session_v1', retrieve: 'ble_retrieve_v1'
+};
+let notes   = JSON.parse(localStorage.getItem(LS.notes)   || '[]');
+let session = JSON.parse(localStorage.getItem(LS.session) || '{}');
+let rmarks  = JSON.parse(localStorage.getItem(LS.retrieve)|| '{}');
+function saveNotes(){ localStorage.setItem(LS.notes, JSON.stringify(notes)); }
+function saveSession(){ localStorage.setItem(LS.session, JSON.stringify(session)); }
+const S = CONFIG.sections;
+const HEADS = CONFIG.publicHeadings;
+const LIM = CONFIG.limits;
+
+/* ============================================================= nav  */
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id));
+  if (id==='s-synth') renderSynth();
+  if (id==='s-aloud') renderAloud();
+  if (id==='s-settings') renderSettings();
+  window.scrollTo(0,0);
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-go]');
+  if (b) go(b.dataset.go);
+});
+
+/* ============================================================= toast */
+let toastT;
+function toast(m){ const t=document.getElementById('toast');
+  t.textContent=m; t.classList.add('on');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1800); }
+
+/* =========================================================== rehearse */
+function fmtGate(min){ const h=Math.floor(min/60), m=min%60;
+  return (h? h+':' + String(m).padStart(2,'0') : '0:' + String(m).padStart(2,'0')); }
+function beatCard(s, depth){
+  let h = `<div class="beat"><div class="when">${fmtGate(s.start)} · until ${
+    fmtGate(nextStart(s))}</div><h3>${s.label}</h3>`;
+  h += row('Explorer', s.explorer);
+  if (depth==='full'){
+    h += row('Essential idea', s.essential);
+    h += `<div class="brow anchor"><div class="k">Anchor — must land</div>
+          <div class="v">${s.anchor}</div></div>`;
+    h += row('Recovery', s.recovery);
+    h += `<div class="brow comp"><div class="k">Can compress</div>
+          <div class="v">${s.compress}</div></div>`;
+  } else if (depth==='cues'){
+    h += row('Essential idea', s.essential);
+    h += `<div class="brow comp"><div class="k">Can compress</div>
+          <div class="v">${s.compress}</div></div>`;
+  } else {
+    h += `<div class="brow anchor"><div class="k">Anchor</div>
+          <div class="v">${s.anchor}</div></div>`;
+  }
+  return h + `</div>`;
+}
+function row(k,v){ return `<div class="brow"><div class="k">${k}</div>
+  <div class="v">${v}</div></div>`; }
+function nextStart(s){ const i=S.indexOf(s);
+  return i<S.length-1 ? S[i+1].start : CONFIG.totalMinutes; }
+let rdepth='full';
+let bi = 0;   // current Sample Script beat
+function renderBeats(){
+  const script = rdepth === 'script';
+  document.getElementById('beats').style.display = script ? 'none' : '';
+  document.getElementById('beatPlayer').style.display = script ? '' : 'none';
+  if (script) { renderBeat(); return; }
+  document.getElementById('beats').innerHTML =
+    S.map(s=>beatCard(s, rdepth)).join('');
+}
+function secOf(b){ return S.find(s=>s.id===b.section); }
+function renderBeat(){
+  const b = SCRIPT_BEATS[bi], s = secOf(b);
+  const pct = Math.round(100 * (bi+1) / SCRIPT_BEATS.length);
+  document.getElementById('beatPlayer').innerHTML = `
+    <div class="bp-prog">Beat ${bi+1} of ${SCRIPT_BEATS.length} ·
+      ${s.label} · ${fmtGate(s.start)}–${fmtGate(nextStart(s))}</div>
+    <div class="bp-bar"><span style="width:${pct}%"></span></div>
+    <div class="bp-card">
+      <div class="bp-when">${fmtGate(s.start)} · ${s.label}</div>
+      <h3>${b.title}</h3>
+      ${row('Explorer', b.note ? s.explorer + ' — ' + b.note : s.explorer)}
+      <div class="bp-label">Sample delivery — suggested spoken wording</div>
+      ${b.say.map(p => '<div class="say' + (p.v ? ' v' : '') + '">' +
+          p.t + '</div>').join('')}
+      <div class="brow anchor"><div class="k">Anchor — must land</div>
+        <div class="v">${s.anchor}</div></div>
+      ${row('Essential idea', s.essential)}
+      ${s.recovery && s.recovery !== '—' ? row('Recovery', s.recovery) : ''}
+      ${s.compress && s.compress !== '—'
+        ? '<div class="brow comp"><div class="k">Can compress</div><div class="v">' +
+          s.compress + '</div></div>' : ''}
+      <div class="bp-note">Next: ${bi < SCRIPT_BEATS.length-1
+        ? SCRIPT_BEATS[bi+1].title + ' — ' + secOf(SCRIPT_BEATS[bi+1]).label
+        : 'end of workshop'}</div>
+    </div>
+    <div class="bp-nav">
+      <button id="bpPrev" ${bi===0?'disabled':''}>‹ Previous beat</button>
+      <button id="bpNext" ${bi===SCRIPT_BEATS.length-1?'disabled':''}>Next beat ›</button>
+    </div>`;
+  document.getElementById('bpPrev').onclick = ()=>{ if(bi>0){bi--; renderBeat();
+      window.scrollTo(0,0);} };
+  document.getElementById('bpNext').onclick = ()=>{
+      if(bi<SCRIPT_BEATS.length-1){bi++; renderBeat(); window.scrollTo(0,0);} };
+}
+document.getElementById('runFull').onclick = ()=>{
+  bi = 0; rdepth = 'script';
+  document.querySelectorAll('#rdepth .tab').forEach(t=>
+    t.classList.toggle('on', t.dataset.d === 'script'));
+  // ensure Read mode is active so the player is visible
+  document.querySelectorAll('#rmode .tab').forEach(t=>
+    t.classList.toggle('on', t.dataset.m === 'read'));
+  ['read','retrieve','shuffle'].forEach(m=>
+    document.getElementById('r-'+m).style.display = m==='read' ? '' : 'none');
+  renderBeats(); window.scrollTo(0,0);
+};
+document.getElementById('rdepth').addEventListener('click', e=>{
+  const b=e.target.closest('[data-d]'); if(!b) return;
+  rdepth=b.dataset.d;
+  document.querySelectorAll('#rdepth .tab').forEach(t=>
+    t.classList.toggle('on', t===b));
+  renderBeats();
+});
+document.getElementById('rmode').addEventListener('click', e=>{
+  const b=e.target.closest('[data-m]'); if(!b) return;
+  document.querySelectorAll('#rmode .tab').forEach(t=>
+    t.classList.toggle('on', t===b));
+  ['read','retrieve','shuffle'].forEach(m=>{
+    document.getElementById('r-'+m).style.display =
+      b.dataset.m===m ? '' : 'none';
+  });
+  if (b.dataset.m==='retrieve') renderRetrieve();
+  if (b.dataset.m==='shuffle') renderShuffle();
+});
+
+/* retrieve: cue -> recall -> reveal -> self-mark; 'again' resurfaces first */
+let rQueue=[], rIdx=0;
+function retrieveOrder(){
+  const again = S.filter(s=>rmarks[s.id]==='again');
+  const rest  = S.filter(s=>rmarks[s.id]!=='again');
+  return [...again, ...rest];
+}
+function renderRetrieve(){
+  rQueue = retrieveOrder(); rIdx = 0; showRetrieve();
+}
+function showRetrieve(){
+  const s = rQueue[rIdx % rQueue.length];
+  document.getElementById('r-retrieve').innerHTML = `
+    <div class="quiz" id="quiz">
+      <div class="cue">${fmtGate(s.start)} · ${s.label}</div>
+      <div class="prompt">Speak the beat: essential idea, anchor line,
+        Explorer action.</div>
+      <div class="hidden-content">
+        ${row('Essential idea', s.essential)}
+        <div class="brow anchor"><div class="k">Anchor</div><div class="v">${s.anchor}</div></div>
+        ${row('Explorer', s.explorer)}
+      </div>
+      <div class="qbtns" id="qb-reveal">
+        <button class="qb primary" onclick="revealQ()">Reveal</button>
+      </div>
+      <div class="qbtns" id="qb-mark" style="display:none">
+        <button class="qb good" onclick="markQ('${s.id}','good')">Got it</button>
+        <button class="qb again" onclick="markQ('${s.id}','again')">Again</button>
+      </div>
+    </div>`;
+}
+function revealQ(){
+  document.getElementById('quiz').classList.add('revealed');
+  document.getElementById('qb-reveal').style.display='none';
+  document.getElementById('qb-mark').style.display='flex';
+}
+function markQ(id, m){
+  rmarks[id]=m; localStorage.setItem(LS.retrieve, JSON.stringify(rmarks));
+  rIdx++; showRetrieve();
+}
+
+/* shuffle: random mid-workshop state -> recall next move -> reveal */
+function renderShuffle(){
+  const i = Math.floor(Math.random()*(S.length-1));
+  const s = S[i], n = S[i+1];
+  document.getElementById('r-shuffle').innerHTML = `
+    <div class="quiz" id="quiz2">
+      <div class="cue">Recovery drill</div>
+      <div class="prompt">You are mid-way through <b>${s.label}</b> and a
+        discussion has run long. Speak your recovery line, then the next
+        transition and its Explorer action.</div>
+      <div class="hidden-content">
+        ${row('Recovery', s.recovery)}
+        ${row('Next', fmtGate(n.start)+' — '+n.label)}
+        ${row('Explorer', n.explorer)}
+        <div class="brow comp"><div class="k">Can compress here</div>
+          <div class="v">${s.compress}</div></div>
+      </div>
+      <div class="qbtns">
+        <button class="qb primary" onclick="document.getElementById('quiz2').classList.add('revealed')">Reveal</button>
+        <button class="qb" onclick="renderShuffle()">Another</button>
+      </div>
+    </div>`;
+}
+
+/* ============================================================== live */
+function nowMin(){
+  if (!session.start) return 0;
+  const end = session.pausedAt ?? Date.now();
+  return (end - session.start - (session.pausedTotal || 0)) / 60000;
+}
+function timerRunning(){ return !!session.start && !session.pausedAt; }
+function timerPaused(){ return !!session.start && !!session.pausedAt; }
+function curIdx(){ return session.idx ?? 0; }
+function fmtClock(min){
+  const t = Math.max(0, Math.floor(min*60));
+  return String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0');
+}
+function renderConduct(){
+  const i = curIdx(), s = S[i];
+  const end = nextStart(s);
+  document.getElementById('c-section').textContent = s.label;
+  document.getElementById('c-until').textContent = 'until ' + fmtGate(end);
+  const el = nowMin();
+  document.getElementById('c-elapsed').textContent = fmtClock(el);
+  const d = document.getElementById('c-drift');
+  const comp = document.getElementById('c-compress');
+  document.getElementById('tStart').style.display  = session.start ? 'none' : '';
+  document.getElementById('tPause').style.display  = timerRunning() ? '' : 'none';
+  document.getElementById('tResume').style.display = timerPaused() ? '' : 'none';
+  document.getElementById('tReset').style.display  = session.start ? '' : 'none';
+  if (!session.start){ d.textContent='not started'; d.className=''; comp.classList.remove('on'); }
+  else if (timerPaused()){ d.textContent='paused'; d.className='paused'; comp.classList.remove('on'); }
+  else {
+    // internal marks refine the expectation inside long sections
+    let expectEnd = end;
+    let marks = (s.internal||[]);
+    const behind = el - end;
+    const ahead  = s.start - el;
+    if (behind > 0.5){
+      d.textContent = '+' + Math.round(behind) + ' min behind';
+      d.className = 'behind';
+      comp.textContent = 'Can compress: ' + s.compress;
+      comp.classList.add('on');
+    } else if (ahead > 0.5){
+      d.textContent = Math.round(ahead) + ' min ahead';
+      d.className = 'ahead'; comp.classList.remove('on');
+    } else {
+      // inside the section: check internal marks for gentle guidance
+      const late = marks.filter(m=>el > m.at + 1);
+      if (late.length && i === curIdx()){
+        d.textContent = 'mind the marks (' + late[late.length-1].label + ' at ' +
+          fmtGate(late[late.length-1].at) + ')';
+        d.className='behind';
+        comp.textContent = 'Can compress: ' + s.compress;
+        comp.classList.add('on');
+      } else { d.textContent='on time'; d.className=''; comp.classList.remove('on'); }
+    }
+  }
+  const n = S[i+1];
+  document.getElementById('c-next').innerHTML = n
+    ? `Next: <b>${n.label}</b> at ${fmtGate(n.start)} — ${n.explorer}`
+    : 'Final section.';
+  document.getElementById('c-anchor').textContent = s.anchor;
+}
+setInterval(()=>{ if(document.getElementById('s-live').classList.contains('on'))
+  renderConduct(); }, 1000);
+/* Timer controls. The timer and the session record are SEPARATE systems:
+   Start/Pause/Resume/Reset touch only start/pausedAt/pausedTotal —
+   never notes, captures, the current section, stars, quotes or the
+   synthesis selection. */
+document.getElementById('tStart').onclick = ()=>{
+  if (!session.start){ session.start = Date.now();
+    if (session.idx === undefined) session.idx = 0;
+    delete session.pausedAt; session.pausedTotal = 0;
+    saveSession(); toast('Timer started'); renderConduct(); }
+};
+document.getElementById('tPause').onclick = ()=>{
+  if (timerRunning()){ session.pausedAt = Date.now(); saveSession();
+    toast('Paused'); renderConduct(); }
+};
+document.getElementById('tResume').onclick = ()=>{
+  if (timerPaused()){
+    session.pausedTotal = (session.pausedTotal || 0) + (Date.now() - session.pausedAt);
+    delete session.pausedAt; saveSession(); toast('Resumed'); renderConduct(); }
+};
+document.getElementById('tReset').onclick = ()=>{
+  if (confirm('Reset the timer to 00:00? Your notes and session content will not be affected.')){
+    delete session.start; delete session.pausedAt; delete session.pausedTotal;
+    saveSession(); toast('Timer reset'); renderConduct(); }
+};
+document.getElementById('nextSec').onclick = ()=>{
+  session.idx = Math.min(S.length-1, curIdx()+1); saveSession(); renderConduct();
+};
+document.getElementById('prevSec').onclick = ()=>{
+  session.idx = Math.max(0, curIdx()-1); saveSession(); renderConduct();
+};
+
+/* capture */
+const chipsEl = document.getElementById('chips');
+chipsEl.innerHTML = CONFIG.categories.map(c=>
+  `<button class="chip" data-cat="${c.id}">${c.label}</button>`).join('');
+let curCat=null, fStar=false, fVerb=false;
+chipsEl.addEventListener('click', e=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  curCat = b.dataset.cat;
+  document.querySelectorAll('.chip').forEach(c=>
+    c.classList.toggle('sel', c===b));
+  const comp=document.getElementById('composer');
+  comp.classList.add('on');
+  document.getElementById('ntext').focus();
+});
+document.getElementById('fStar').onclick = e=>{
+  fStar=!fStar; e.target.classList.toggle('on', fStar); };
+document.getElementById('fVerb').onclick = e=>{
+  fVerb=!fVerb; e.target.classList.toggle('on', fVerb); };
+function saveNote(){
+  const t=document.getElementById('ntext').value.trim();
+  if (!t || !curCat) return;
+  notes.push({ id:Date.now(), t, cat:curCat, star:fStar, verb:fVerb,
+    section:S[curIdx()].id, min:Math.round(nowMin()*10)/10 });
+  saveNotes();
+  document.getElementById('ntext').value='';
+  fStar=false; fVerb=false;
+  document.getElementById('fStar').classList.remove('on');
+  document.getElementById('fVerb').classList.remove('on');
+  document.getElementById('composer').classList.remove('on');
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));
+  curCat=null; renderRecent(); toast('Saved');
+}
+document.getElementById('comp-save').onclick = saveNote;
+document.getElementById('ntext').addEventListener('keydown', e=>{
+  if (e.key==='Enter'){ e.preventDefault(); saveNote(); }});
+function catLabel(id){ return CONFIG.categories.find(c=>c.id===id).label; }
+function renderRecent(){
+  const last = notes.slice(-4).reverse();
+  document.getElementById('recentList').innerHTML = last.map(n=>`
+    <div class="note">
+      <div class="cat">${catLabel(n.cat)}</div>
+      <div class="txt${n.verb?' q':''}">${n.verb?'&ldquo;'+esc(n.t)+'&rdquo;':esc(n.t)}</div>
+      <button class="star${n.star?' on':''}" data-star="${n.id}">★</button>
+    </div>`).join('') || '<div style="font-size:13px;color:var(--muted)">No notes yet.</div>';
+}
+document.getElementById('recentList').addEventListener('click', e=>{
+  const b=e.target.closest('[data-star]'); if(!b) return;
+  const n=notes.find(x=>x.id==b.dataset.star);
+  n.star=!n.star; saveNotes(); renderRecent();
+});
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;'); }
+
+/* ======================================================== synthesise */
+let synthState = null;   // [{noteId, head, text, verb, included, order}]
+function initSynth(){
+  synthState = notes
+    .slice()
+    .sort((a,b)=> (b.star - a.star) || (a.id - b.id))
+    .map((n,ix)=>({ id:n.id, head:CONFIG.categoryMap[n.cat], text:n.t,
+      verb:n.verb, star:n.star, included:n.star, order:ix }));
+}
+function counts(){
+  const c = { total:0 }; HEADS.forEach(h=>c[h.id]={n:0,q:0});
+  synthState.filter(l=>l.included).forEach(l=>{
+    c.total++; c[l.head].n++; if(l.verb) c[l.head].q++; });
+  return c;
+}
+function overLimits(c){
+  if (c.total > LIM.total) return true;
+  return HEADS.some(h=> c[h.id].n > LIM.perHeading || c[h.id].q > LIM.quotesPerHeading);
+}
+function renderSynth(){
+  if (!synthState || synthState.length !== notes.length) initSynth();
+  const c = counts(), over = overLimits(c);
+  const lb = document.getElementById('limitbar');
+  lb.innerHTML = `Public lines: <b>${c.total}</b> / ${LIM.total} total · max ${
+    LIM.perHeading} per heading · ${LIM.quotesPerHeading} quotation per heading`;
+  lb.classList.toggle('over', over);
+  document.getElementById('overmsg').classList.toggle('on', over);
+  document.getElementById('copyBoard').disabled = over || c.total===0;
+  document.getElementById('shareMd').disabled = over || c.total===0;
+  document.getElementById('hgroups').innerHTML = HEADS.map(h=>{
+    const lines = synthState.filter(l=>l.head===h.id)
+      .sort((a,b)=> (b.included - a.included) || (a.order - b.order));
+    const hc = c[h.id];
+    return `<div class="hgroup"><h2>${h.title}</h2>
+      <div class="hcount${hc.n>LIM.perHeading||hc.q>LIM.quotesPerHeading?' over':''}">${
+        hc.n} of ${LIM.perHeading} lines${hc.q?` · ${hc.q} quotation${hc.q>1?'s':''}`:''}</div>
+      ${lines.map(l=>`
+        <div class="sline ${l.included?'in':'out'}" data-l="${l.id}">
+          <button class="inc" data-inc="${l.id}" aria-label="include"></button>
+          <div class="txt${l.verb?' q':''}" data-edit="${l.id}">${
+            l.verb?'&ldquo;'+esc(l.text)+'&rdquo;':esc(l.text)}</div>
+          <div class="ops">
+            <button data-up="${l.id}">▲</button>
+            <button data-dn="${l.id}">▼</button>
+          </div>
+        </div>`).join('') || '<div style="font-size:13px;color:var(--muted)">Nothing captured here.</div>'}
+    </div>`;
+  }).join('');
+}
+document.getElementById('hgroups').addEventListener('click', e=>{
+  const inc=e.target.closest('[data-inc]');
+  if (inc){ const l=synthState.find(x=>x.id==inc.dataset.inc);
+    l.included=!l.included; renderSynth(); return; }
+  const up=e.target.closest('[data-up]'), dn=e.target.closest('[data-dn]');
+  if (up||dn){ const id=(up||dn).dataset.up||(up||dn).dataset.dn;
+    const l=synthState.find(x=>x.id==id);
+    l.order += up? -1.5 : 1.5;
+    synthState.sort((a,b)=>a.order-b.order).forEach((x,i)=>x.order=i);
+    renderSynth(); return; }
+  const t=e.target.closest('[data-edit]');
+  if (t && !t.isContentEditable){
+    t.contentEditable = 'true'; t.focus();
+    t.onblur = ()=>{ t.contentEditable='false';
+      const l=synthState.find(x=>x.id==t.dataset.edit);
+      l.text = t.textContent.replace(/^\u201C|\u201D$/g,'').trim();
+      renderSynth(); };
+  }
+});
+/* payload: curated public lines only — no raw notes, no metadata */
+function payload(){
+  let out = 'BLE-SYNTH v1\n';
+  HEADS.forEach(h=>{
+    out += '# ' + h.title + '\n';
+    synthState.filter(l=>l.included && l.head===h.id)
+      .sort((a,b)=>a.order-b.order)
+      .forEach(l=>{ out += (l.verb?'- [q] ':'- ') + l.text + '\n'; });
+  });
+  return out;
+}
+document.getElementById('copyBoard').onclick = async ()=>{
+  try { await navigator.clipboard.writeText(payload());
+        toast('Copied — paste on the Board (⌘V)'); }
+  catch(e){ toast('Copy failed — use AirDrop'); }
+};
+document.getElementById('shareMd').onclick = async ()=>{
+  const file = new File([payload()], 'ble-synthesis.md',
+    { type:'text/markdown' });
+  if (navigator.canShare && navigator.canShare({files:[file]}))
+    await navigator.share({ files:[file] }).catch(()=>{});
+  else if (navigator.share)
+    await navigator.share({ text: payload() }).catch(()=>{});
+  else { await navigator.clipboard.writeText(payload()); toast('Copied instead'); }
+};
+function renderAloud(){
+  document.getElementById('aloudBody').innerHTML = HEADS.map(h=>
+    `<div class="al-h">${h.title}</div>` +
+    synthState.filter(l=>l.included && l.head===h.id)
+      .sort((a,b)=>a.order-b.order)
+      .map(l=>`<div class="al-l${l.verb?' q':''}">${
+        l.verb?'&ldquo;'+esc(l.text)+'&rdquo;':esc(l.text)}</div>`).join('')
+  ).join('');
+}
+
+/* ========================================================== settings */
+function renderSettings(){
+  document.getElementById('clockInfo').textContent = session.start
+    ? 'Started ' + new Date(session.start).toLocaleTimeString() +
+      ' · elapsed ' + fmtClock(nowMin())
+    : 'Clock not started.';
+  document.getElementById('gatesList').innerHTML =
+    S.map(s=>fmtGate(s.start)+' — '+s.label).join('<br>');
+}
+document.getElementById('resetClock').onclick = ()=>{
+  if (confirm('Reset the timer to 00:00? Your notes and session content will not be affected.')){
+    delete session.start; delete session.pausedAt; delete session.pausedTotal;
+    saveSession(); renderSettings(); toast('Timer reset'); }
+};
+document.getElementById('clearAll').onclick = ()=>{
+  if (confirm('Clear ALL notes and reset the clock? This cannot be undone.') &&
+      confirm('Really clear the session?')){
+    notes=[]; saveNotes(); session={}; saveSession(); synthState=null;
+    renderRecent(); toast('Session cleared'); }
+};
+function fullExport(){
+  let out = '# Leadership Consultation — full presenter capture\n' +
+    'Exported ' + new Date().toLocaleString() + '\n\n';
+  S.forEach(s=>{
+    const ns = notes.filter(n=>n.section===s.id);
+    if (!ns.length) return;
+    out += '## ' + s.label + '\n';
+    ns.forEach(n=>{ out += `- [${fmtClock(n.min)}] (${catLabel(n.cat)}${
+      n.star?' ★':''}${n.verb?' · verbatim':''}) ${n.t}\n`; });
+    out += '\n';
+  });
+  return out;
+}
+document.getElementById('exportAll').onclick = async ()=>{
+  await navigator.clipboard.writeText(fullExport()); toast('Full export copied'); };
+document.getElementById('shareAll').onclick = async ()=>{
+  const f = new File([fullExport()], 'ble-full-capture.md', {type:'text/markdown'});
+  if (navigator.canShare && navigator.canShare({files:[f]}))
+    await navigator.share({files:[f]}).catch(()=>{});
+  else { await navigator.clipboard.writeText(fullExport()); toast('Copied instead'); }
+};
+
+/* ============================================================= boot */
+renderBeats(); renderRecent(); renderConduct();
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
